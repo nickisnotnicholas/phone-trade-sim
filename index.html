@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Phone Trade Sim Pro MEGA EDITION</title>
+<style>
+  :root {
+    --bg: #000000; --card: #111113; --card2: #18181b; --border: #27272a;
+    --text: #f4f4f5; --muted: #a1a1aa; --accent: #22c55e; --gold: #facc15;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header {
+    position: sticky; top: 0; z-index: 20; background: rgba(0,0,0,.92);
+    border-bottom: 1px solid var(--border); padding: 12px 14px;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+  }
+  .wallet {
+    font-weight: 800; color: var(--gold); border: 1px solid #3f3f46;
+    padding: 6px 10px; border-radius: 999px; background: #09090b;
+  }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  nav button {
+    background: var(--card); color: var(--muted); border: 1px solid var(--border);
+    padding: 7px 11px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 13px;
+  }
+  nav button.active { background: #fff; color: #000; border-color: #fff; }
+  main { max-width: 980px; margin: 0 auto; padding: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #14532d; color: #86efac; font-weight: 700; }
+  .badge.star { background: #422006; color: #fde047; }
+  .badge.era { background: #1e1b4b; color: #c4b5fd; }
+  .offer-box { flex: 1 1 260px; background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .radio-item { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--card2); border: 1px solid var(--border); margin-top: 6px; cursor: pointer; }
+  .btn-primary { width: 100%; margin-top: 12px; padding: 12px; border-radius: 12px; border: none; background: #fff; color: #000; font-weight: 800; cursor: pointer; }
+  .btn-sec { background: var(--card2); color: var(--text); border: 1px solid var(--border); padding: 7px 10px; border-radius: 9px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  input, select { background: var(--card2); color: var(--text); border: 1px solid var(--border); padding: 8px 10px; border-radius: 10px; font-size: 13px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.78); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
+  .modal-bg.open { display: flex; }
+  .modal { width: 100%; max-width: 560px; max-height: 82vh; overflow: auto; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+  .msg-banner { border-left: 4px solid var(--accent); background: #09170e; padding: 12px; border-radius: 10px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div style="font-weight:800;font-size:15px;">Phone Trade Sim Pro <span class="badge">SIMULATION ACTIVE</span></div>
+    <div class="muted">2010s → 2026 Era · Counteroffer Swap · Xianyu ¥</div>
+  </div>
+  <div class="wallet">Ví: ∞ VNĐ</div>
+</header>
+<nav id="tabs"></nav>
+<main id="app"><div class="card muted">Đang khởi tạo...</div></main>
+
+<div class="modal-bg" id="pickerModal">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+      <strong id="pickerTitle">Đổi máy</strong>
+      <button class="btn-sec" onclick="closePicker()">Đóng</button>
+    </div>
+    <div class="row" style="margin-bottom:10px;">
+      <input id="pickerSearch" placeholder="Tìm tên, hãng..." style="flex:1;" oninput="renderPickerList()" />
+      <select id="pickerEra" onchange="renderPickerList()">
+        <option value="ALL">Tất cả đời</option>
+        <option value="2010s">2010s</option>
+        <option value="2020s">2020s</option>
+      </select>
+    </div>
+    <div id="pickerList"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="msgModal">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+      <strong>💬 Phản hồi sau trade</strong>
+      <button class="btn-sec" onclick="document.getElementById('msgModal').classList.remove('open')">Đóng</button>
+    </div>
+    <div id="msgModalBody"></div>
+  </div>
+</div>
+
+<script>
+const SAVE_KEY = 'pts_v12_era_fix', CNY_RATE = 3600, PAGE_SIZE = 24;
+const ERA_2010S = [['Apple','iPhone 4s',1200000],['Apple','iPhone 6s Plus',2400000],['Apple','iPhone X',5500000],['Samsung','Galaxy S3',1300000],['Samsung','Galaxy Note 9',4900000],['HTC','One M8',1800000],['Nokia','Lumia 1020',3800000]];
+const ERA_2020S = [['Apple','iPhone 16 Pro Max',33500000],['Samsung','Galaxy S25 Ultra',29800000],['Xiaomi','15 Ultra',24500000],['OPPO','Find X8 Ultra',23800000],['vivo','X200 Ultra',24000000],['Google','Pixel 9 Pro XL',21000000]];
+const STARS = ['CR7 Edition','Messi 10 Special','Neymar Jr. Custom','Haaland 9 Pro','Lamine Yamal Signed','Mbappé 9 Ultra'];
+let memStore = null, pickerSide = 'user';
+
+const fmt = n => Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
+
+function makeInv(count, seed) {
+  return Array.from({ length: count }, (_, i) => {
+    const isStar = i < 8, era = (i + seed) % 3 === 0 ? '2010s' : '2020s';
+    const [brand, model, base] = (era === '2010s' ? ERA_2010S : ERA_2020S)[(i * 7 + seed) % (era === '2010s' ? ERA_2010S.length : ERA_2020S.length)];
+    return { id: seed + '_' + i, brand, name: isStar ? `${model} · ⚽ ${STARS[(i + seed) % STARS.length]}` : model, era, variant: seed === 0 ? 'VN/A' : 'CN/JP', cond: era === '2010s' ? 'Sưu tầm 95%' : 'Lướt 99%', val: Math.round(base * (isStar ? 1.8 : 0.92)), star: isStar };
+  });
+}
+function makeXy(count) {
+  return Array.from({ length: count }, (_, i) => {
+    const era = i % 4 === 0 ? '2010s' : '2020s';
+    const [brand, model, base] = (era === '2010s' ? ERA_2010S : ERA_2020S)[i % (era === '2010s' ? ERA_2010S.length : ERA_2020S.length)];
+    const cny = Math.max(250, Math.round((base * 0.82) / CNY_RATE));
+    return { id: 'xy_' + i, brand, name: model, era, cny, vnd: cny * CNY_RATE, sesame: 640 + (i * 13) % 160, seller: '闲鱼_' + (100 + i) };
+  });
+}
+function initState() {
+  return { tab:'deal', page:1, userInv:makeInv(524,0), shopInv:makeInv(524,17), xianyu:makeXy(300), trade:{code:'TRADE #001',trader:'Nick',userIdx:5,shopIdx:2,move:'accept',cashDelta:0}, lastMsg:null, history:[] };
+}
+function loadState() {
+  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) return JSON.parse(raw); } catch (_) {}
+  return memStore || initState();
+}
+let state = loadState();
+function saveState() { memStore = state; try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {} }
+function setTab(t) { state.tab = t; state.page = 1; render(); }
+function setMove(m) { state.trade.move = m; saveState(); render(); }
+function setCash(v) { state.trade.cashDelta = Number(v) || 0; saveState(); render(); }
+function chgPage(d) { state.page = Math.max(1, state.page + d); render(); }
+
+function confirmMove() {
+  const t = state.trade, u = state.userInv[t.userIdx] || state.userInv[0], s = state.shopInv[t.shopIdx] || state.shopInv[0];
+  const text = t.move === 'accept' ? `${t.trader}: Chốt ${s.name} đổi ${u.name}!` : t.move === 'counter' ? `${t.trader}: Counteroffer bù ${fmt(t.cashDelta)}, để t check.` : `${t.trader}: Bỏ kèo nha bro.`;
+  const time = new Date().toTimeString().slice(0, 5);
+  if (t.move === 'accept') { state.userInv[t.userIdx] = { ...s }; state.shopInv[t.shopIdx] = { ...u }; }
+  state.lastMsg = { text, time }; state.history.unshift({ time, move: t.move, gave: u.name, got: s.name, msg: text });
+  saveState();
+  document.getElementById('msgModalBody').innerHTML = `<div class="msg-banner"><strong>${text}</strong></div>`;
+  document.getElementById('msgModal').classList.add('open');
+  render();
+}
+function buyXianyu(id) {
+  const d = state.xianyu.find(x => x.id === id); if (!d) return;
+  state.userInv.unshift({ id: 'xy_' + Date.now(), brand: d.brand, name: d.name, era: d.era, variant: 'Xianyu', cond: 'Sesame ' + d.sesame, val: d.vnd, star: false });
+  state.lastMsg = { text: `${d.seller}: Đã gửi ${d.name} (${d.cny}¥).`, time: new Date().toTimeString().slice(0, 5) };
+  saveState(); render();
+}
+function openPicker(side) { pickerSide = side; document.getElementById('pickerModal').classList.add('open'); renderPickerList(); }
+function closePicker() { document.getElementById('pickerModal').classList.remove('open'); }
+function renderPickerList() {
+  const q = (document.getElementById('pickerSearch').value || '').toLowerCase().trim(), era = document.getElementById('pickerEra').value;
+  const pool = pickerSide === 'user' ? state.userInv : state.shopInv;
+  document.getElementById('pickerList').innerHTML = pool.map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => (era === 'ALL' || item.era === era) && (!q || (item.name + item.brand).toLowerCase().includes(q)))
+    .slice(0, 50).map(({ item, idx }) => `<div class="radio-item" style="justify-content:space-between;" onclick="pickPhone(${idx})"><div><strong>${item.name}</strong><div class="muted">${item.era} · ${fmt(item.val)}</div></div><span class="btn-sec">Chọn</span></div>`).join('');
+}
+function pickPhone(idx) { if (pickerSide === 'user') state.trade.userIdx = idx; else state.trade.shopIdx = idx; saveState(); closePicker(); render(); }
+
+function render() {
+  try {
+    document.getElementById('tabs').innerHTML = [['deal','Deal'],['inv','Kho '+state.userInv.length],['shop','Shop '+state.shopInv.length],['xy','🐟 '+state.xianyu.length],['hist','Lịch sử ('+state.history.length+')']]
+      .map(([id,l]) => `<button class="${state.tab===id?'active':''}" onclick="setTab('${id}')">${l}</button>`).join('');
+    const app = document.getElementById('app');
+    if (state.tab === 'deal') {
+      const t = state.trade, u = state.userInv[t.userIdx] || state.userInv[0], s = state.shopInv[t.shopIdx] || state.shopInv[0];
+      app.innerHTML = `<div class="card"><strong>${t.code}</strong><div class="row" style="margin-top:10px;"><div class="offer-box"><div class="muted">YOUR OFFER</div><strong>${u.name}</strong><div class="muted">${u.era} · ${fmt(u.val)}</div></div><div class="offer-box"><div class="muted">MY OFFER</div><strong>${s.name}</strong><div class="muted">${s.era} · ${fmt(s.val)}</div></div></div>
+      ${['accept','counter','decline'].map(m => `<label class="radio-item"><input type="radio" name="m" ${t.move===m?'checked':''} onchange="setMove('${m}')"/><span>${m==='accept'?'Accept 🤝':m==='counter'?'Counteroffer ↺':'Decline ❌'}</span></label>`).join('')}
+      ${t.move==='counter'?`<div class="card" style="margin-top:10px;background:#0c0c0f;"><div class="row"><button class="btn-sec" onclick="openPicker('user')">📱 Đổi máy của t</button><button class="btn-sec" onclick="openPicker('shop')">🔄 Đổi máy thằng bạn</button></div><div class="muted" style="margin-top:8px;">Bù: ${fmt(t.cashDelta)}</div><input type="range" min="-10000000" max="10000000" step="500000" value="${t.cashDelta}" style="width:100%;" oninput="setCash(this.value)"/></div>`:''}
+      <button class="btn-primary" onclick="confirmMove()">CONFIRM MOVE</button>${state.lastMsg?`<div class="msg-banner">${state.lastMsg.time} · ${state.lastMsg.text}</div>`:''}</div>`;
+    } else if (state.tab === 'hist') {
+      app.innerHTML = state.history.length ? state.history.map(h => `<div class="card"><strong>${h.gave} ↔ ${h.got}</strong><div class="msg-banner">${h.msg}</div></div>`).join('') : '<div class="card muted">Chưa có giao dịch.</div>';
+    } else {
+      const items = state.tab === 'xy' ? state.xianyu : (state.tab === 'inv' ? state.userInv : state.shopInv);
+      const total = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+      state.page = Math.min(state.page, total);
+      const slice = items.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
+      app.innerHTML = `<div class="grid">${slice.map(it => `<div class="card" style="margin:0;"><span class="badge era">${it.era}</span><div style="font-weight:700;margin-top:6px;">${it.name}</div><div class="muted">${it.brand} · ${state.tab==='xy'?it.cny+'¥ ('+fmt(it.vnd)+')':fmt(it.val)}</div>${state.tab==='xy'?`<button class="btn-sec" style="margin-top:8px;width:100%;" onclick="buyXianyu('${it.id}')">Chốt Xianyu</button>`:''}</div>`).join('')}</div><div class="row" style="justify-content:center;margin-top:12px;"><button class="btn-sec" onclick="chgPage(-1)">Trước</button><span class="muted">${state.page}/${total}</span><button class="btn-sec" onclick="chgPage(1)">Sau</button></div>`;
+    }
+  } catch (e) {
+    document.getElementById('app').innerHTML = `<div class="card" style="border-color:#ef4444;color:#fca5a5;">Lỗi render: ${e && e.message ? e.message : e}</div>`;
+  }
+}
+render();
+</script>
+</body>
+</html>
